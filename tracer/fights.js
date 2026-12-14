@@ -2,10 +2,6 @@
 const FIGHTS = [
   { id: 'canelo', file: 'overlay.mp4', poster: 'poster.jpg', label: 'Canelo–GGG II, R4',
     cap: 'Canelo vs GGG II, round 4, 2:20 to 2:05 on the clock, the round\'s busiest 15 s.' },
-  { id: 'bivol', file: 'fight_bivol.mp4', poster: 'fight_bivol.jpg', label: 'Beterbiev–Bivol II, R12',
-    cap: 'Beterbiev vs Bivol II, round 12, 2:35 to 2:20 on the clock, the round\'s busiest 15 s.' },
-  { id: 'haney', file: 'fight_haney.mp4', poster: 'fight_haney.jpg', label: 'Haney–Loma, R10',
-    cap: 'Haney vs Lomachenko, round 10, 2:05 to 1:50 on the clock, the round\'s busiest 15 s.' },
 ];
 
 (function () {
@@ -24,7 +20,7 @@ const FIGHTS = [
     if (grid) [...grid.children].forEach((b, j) => b.classList.toggle('on', j === i));
     if (play) v.play().catch(() => {});
   }
-  if (grid) {
+  if (grid && FIGHTS.length > 1) {
     FIGHTS.forEach((f, i) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -33,8 +29,8 @@ const FIGHTS = [
       grid.appendChild(b);
     });
     v.loop = true;
-  } else {
-    v.loop = false;                       // home: cycle through all three
+  } else if (!grid) {
+    v.loop = FIGHTS.length < 2;            // home: cycle through the clips, or loop the only one
     v.addEventListener('ended', () => show((k + 1) % FIGHTS.length, true));
   }
   show(0, false);
