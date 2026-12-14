@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guitar classifier — Cedric Slavin</title>
+<meta name="description" content="A fine-grained Fender guitar classifier (Xception transfer learning) that runs in your browser with TensorFlow.js.">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; }
+  .gal img { width: 100%; aspect-ratio: 1; object-fit: cover; cursor: pointer; outline: 2px solid transparent; }
+  .gal img.on { outline-color: #222; }
+  .gal img.miss { opacity: .85; }
+  #pred .row { display: grid; grid-template-columns: 110px 1fr 54px; gap: 8px; align-items: center; font-family: var(--mono); font-size: 12px; margin: 3px 0; }
+  #pred .row .bar { height: 10px; margin: 0; }
+  #pred .row.top { color: #111; font-weight: 600; }
+  #pred .row.truth .bar i { background: #2a8; }
+  .drop { border: 1px dashed #bbb; padding: 10px; text-align: center; font-size: 13px; color: var(--mute); cursor: pointer; }
+</style>
+</head>
+<body class="single">
+<header class="hero short" style="background-image:url(../assets/hero.jpg)">
+  <div class="wrap"><p class="site-title"><a href="../">Cedric Slavin</a></p><p class="site-description">Computer engineering, UTRGV. Vision, ML systems, apps.</p></div>
+</header>
+<main class="site-content"><div class="wrap"><article>
+  <div class="crumb"><a href="../">&larr; all projects</a></div>
+  <div class="entry-meta">2024 &middot; TensorFlow, Keras, Flask</div>
+  <h1 class="entry-title">Which Fender is it? A guitar classifier that runs in your browser</h1>
+  <p class="lede">Ten Fender models, several of which are hard to tell apart (Jaguar vs Jazzmaster, Mustang vs Duo-Sonic). I scraped and labelled the dataset, then fine-tuned an ImageNet Xception with a small head. Originally it was served by Flask; here the same weights run client-side with TensorFlow.js.</p>
+
+  <div class="panel">
+    <div class="cols2" style="align-items:start">
+      <div>
+        <img id="view" src="samples/fender_jaguar_03.jpg" alt="selected guitar" style="width:100%;aspect-ratio:1;object-fit:cover;background:#f4f4f4">
+        <label class="drop" style="display:block;margin-top:8px">or drop / choose your own photo<input id="file" type="file" accept="image/*" style="display:none"></label>
+      </div>
+      <div>
+        <div class="toolbar"><span id="status" class="k">click an image to classify it</span></div>
+        <div id="pred"></div>
+        <p id="ref" class="cap"></p>
+      </div>
+    </div>
+    <h3>Pick one: 3 per class from the held-out split (2 it gets right, 1 it misses)</h3>
+    <div id="gal" class="gal"></div>
+  </div>
+
+  <h3>How well it does</h3>
+  <p id="acc"></p>
+  <div class="cols2" style="align-items:start">
+    <canvas id="cm" width="420" height="440" style="width:100%"></canvas>
+    <div id="per"></div>
+  </div>
+
+  <h3>How it's built</h3>
+  <ul>
+    <li><b>Data.</b> I scraped about 500 images per model, then cleaned and de-duplicated them by hand: 2,419 usable images across 10 classes. The class sizes are uneven, from 83 (Performer) to 399 (Toronado).</li>
+    <li><b>Model.</b> Xception (ImageNet weights, frozen) &rarr; global average pool &rarr; BN &rarr; Dense 32 ReLU &rarr; BN &rarr; Dense 10 softmax, on 512&times;512 inputs. Augmentation: rotation, shift, shear, zoom, flips, brightness.</li>
+    <li><b>Served.</b> Originally a Flask service. For this page I exported a SavedModel and converted it to a TF.js graph model with uint8 weight quantisation (85 MB &rarr; 21 MB). The first prediction downloads it, then everything runs locally.</li>
+  </ul>
+  <p class="note">Honest numbers: these come from re-evaluating the saved model on Keras' own validation split (the first 20% of each class, never trained on), with no augmentation, for this page. Transfer learning lifted it from about 30% to where it is now. Most of the remaining error is between look-alike offsets and short-scale models.</p>
+  <p><a href="https://github.com/cswxyz/guitarNeuralNetwork">github.com/cswxyz/guitarNeuralNetwork</a></p>
+  <p class="tags">tensorflow &middot; keras &middot; xception &middot; tf.js &middot; flask &middot; web scraping</p>
+</article></div></main>
+<footer class="site-footer"><div class="wrap"><a href="../">Cedric Slavin</a> &middot; <a href="https://github.com/cswxyz">github.com/cswxyz</a></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let D, model = null, loading = null, current = null;
+async function getModel() {
+  if (model) return model;
+  if (!loading) {
+    $('status').textContent = 'downloading the model (21 MB, once)…';
+    loading = tf.loadGraphModel('model/model.json', { onProgress: (p) => { $('status').textContent = `downloading the model… ${(p * 100).toFixed(0)}%`; } })
+      .then(async (m) => { $('status').textContent = 'warming up…'; tf.tidy(() => m.predict(tf.zeros([1, 512, 512, 3]))); model = m; return m; });
+  }
+  return loading;
+}
+function bars(probs, truth) {
+  const order = probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]);
+  $('pred').innerHTML = order.map(([p, i], k) => `<div class="row ${k === 0 ? 'top' : ''} ${D.classes[i] === truth ? 'truth' : ''}"><span>${D.classes[i]}</span><div class="bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div><span class="num">${(p * 100).toFixed(1)}%</span></div>`).join('');
+}
+async function classify(imgEl, truth, ref) {
+  current = imgEl.src;
+  const m = await getModel();
+  if (current !== imgEl.src) return;
+  const t0 = performance.now();
+  const probs = tf.tidy(() => m.predict(tf.browser.fromPixels(imgEl).resizeBilinear([512, 512]).toFloat().div(255).expandDims(0)).dataSync());
+  const ms = performance.now() - t0, arr = Array.from(probs), top = arr.indexOf(Math.max(...arr));
+  bars(arr, truth);
+  $('status').innerHTML = `${D.classes[top]} · ${(arr[top] * 100).toFixed(1)}% · ${ms.toFixed(0)} ms in your browser (${tf.getBackend()})${truth ? (D.classes[top] === truth ? ' · <span style="color:#2a8">correct</span>' : ` · <span class="r">wrong, it's a ${truth}</span>`) : ''}`;
+  $('ref').textContent = ref ? `Python/Keras on the full-res original said ${D.classes[ref.indexOf(Math.max(...ref))]} at ${(Math.max(...ref) * 100).toFixed(1)}%. The browser gets a JPEG of the same 512 px image and uint8-quantised weights, so expect small differences.` : '';
+}
+fetch('guitar.json').then((r) => r.json()).then((d) => {
+  D = d;
+  const gal = $('gal');
+  d.samples.forEach((s) => {
+    const im = new Image(); im.src = `samples/${s.file}`; im.alt = s.label; im.title = s.label; im.crossOrigin = 'anonymous';
+    const top = s.probs.indexOf(Math.max(...s.probs)); if (d.classes[top] !== s.label) im.classList.add('miss');
+    im.onclick = () => { document.querySelectorAll('.gal img').forEach((x) => x.classList.remove('on')); im.classList.add('on'); $('view').src = im.src; $('view').onload = () => classify($('view'), s.label, s.probs); };
+    gal.appendChild(im);
+  });
+  $('acc').innerHTML = `<b>${(d.acc * 100).toFixed(1)}% top-1</b> and <b>${(d.top3 * 100).toFixed(1)}% top-3</b> on ${d.n_val} held-out images, across 10 classes (chance is 10%).`;
+  // confusion matrix
+  const c = $('cm'), x = c.getContext('2d'), n = 10, cs = 34, ox = 80, oy = 10;
+  x.font = '10px JetBrains Mono, monospace';
+  d.confusion.forEach((row, i) => { const tot = row.reduce((a, b) => a + b, 0); row.forEach((v, j) => { const t = v / tot; x.fillStyle = `rgba(20,20,20,${t})`; x.fillRect(ox + j * cs, oy + i * cs, cs - 1, cs - 1); if (v) { x.fillStyle = t > .5 ? '#fff' : '#555'; x.fillText(v, ox + j * cs + 8, oy + i * cs + 21); } }); x.fillStyle = '#444'; x.fillText(d.classes[i], 0, oy + i * cs + 21); });
+  d.classes.forEach((nm, j) => { x.save(); x.translate(ox + j * cs + 20, oy + n * cs + 6); x.rotate(Math.PI / 3); x.fillStyle = '#444'; x.fillText(nm, 0, 0); x.restore(); });
+  $('per').innerHTML = '<table><tr><th>class</th><th class="num">images</th><th class="num">recall</th></tr>' + d.classes.map((nm, i) => `<tr><td>${nm}</td><td class="num mono">${d.counts[nm]}</td><td class="num mono">${(d.per_class[i] * 100).toFixed(0)}%</td></tr>`).join('') + '</table><p class="cap">Confusion matrix: rows are the truth, columns the prediction.</p>';
+  document.querySelector('.gal img:nth-child(4)').click();
+});
+$('file').onchange = (ev) => { const f = ev.target.files[0]; if (!f) return; const u = URL.createObjectURL(f); $('view').src = u; $('view').onload = () => classify($('view'), null, null); document.querySelectorAll('.gal img').forEach((x) => x.classList.remove('on')); };
+document.querySelector('.drop').addEventListener('dragover', (e) => e.preventDefault());
+document.querySelector('.drop').addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { $('view').src = URL.createObjectURL(f); $('view').onload = () => classify($('view'), null, null); } });
+</script>
+</body>
+</html>

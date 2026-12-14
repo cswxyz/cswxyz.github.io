@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracer — Cedric Slavin</title>
+<meta name="description" content="Tracer: every punch in a boxing broadcast from one camera. The data, rendered: frames, tracks, pose sequences, punch tensors, DINOv2 re-ID embeddings.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="single">
+
+<header class="hero short" style="background-image:url(../assets/hero.jpg)">
+  <div class="wrap">
+    <p class="site-title"><a href="../">Cedric Slavin</a></p>
+    <p class="site-description">Computer engineering, UTRGV. Vision, ML systems, apps.</p>
+  </div>
+</header>
+
+<main class="site-content">
+<div class="wrap">
+<article>
+  <div class="crumb"><a href="../">&larr; all projects</a></div>
+  <div class="entry-meta">February 2025 &ndash; present &middot; senior design</div>
+  <h1 class="entry-title">Tracer: every punch in a fight, from one camera</h1>
+
+  <p class="lede">Video in. Out: every punch per fighter, which hand, what type, head or body, landed or not. It runs offline on fight video, live on three phones at a gym, and behind an app. I built all of it: data engine, models, tracker, live system, overlay, app. About 200k lines of Python and TypeScript.</p>
+
+  <figure class="media">
+    <video src="media/overlay.mp4" poster="media/poster.jpg" autoplay muted loop playsinline controls></video>
+    <figcaption>The broadcast overlay rendered from the pipeline's output: Canelo vs GGG II, round 10, 38&ndash;50 s. Boxes, punch chips with quality dots, corner plates. Nothing here is hand-drawn; it's a render of model outputs.</figcaption>
+  </figure>
+
+  <div class="cols2">
+    <img src="media/tech_01359.jpg" alt="tech view of the overlay: skeletons, track ids, per-frame spotter scores">
+    <img src="media/coach_01359.jpg" alt="coach view of the overlay: stance, distance, combo counts">
+  </div>
+  <p class="cap">Same frame, two other views: tech (tracks, pose, spotter scores) and coach (stance, range, combos).</p>
+
+  <h3>Results (held-out)</h3>
+  <table>
+    <tr><th>what</th><th>score</th><th>on</th></tr>
+    <tr><td>punch detection, pro</td><td class="mono">F1 0.78</td><td>two held-out pro fights, our own tracking, right fighter, &plusmn;10 frames</td></tr>
+    <tr><td>new detector (testing)</td><td class="mono">F1 0.79&ndash;0.82</td><td>same fights, not shipped yet</td></tr>
+    <tr><td>landed or not</td><td class="mono">ROC AUC 0.81&ndash;0.82</td><td>781 human calls, 10 held-out pro fights</td></tr>
+    <tr><td>head or body</td><td class="mono">90%</td><td>252 human labels</td></tr>
+    <tr><td>identity swaps / round</td><td class="mono">6.2 &rarr; 1.2</td><td>re-ID fine-tuned on clinch hard negatives; identity accuracy 90% &rarr; 97%</td></tr>
+  </table>
+
+  <h3>The pipeline</h3>
+  <figure class="media"><img src="media/pipeline.svg" alt="pipeline: people (D-FINE), tracks (Deep OC-SORT + DINOv2 re-ID), red and blue (lock + kit identity), clean up (pose student), punches (RegNetY-002 + TSM + BiGRU on both fighters' tubes), landed (MViTv2-S), head or body (ViT-S), out"></figure>
+  <p>Eight steps, one config file. D-FINE on TensorRT finds people and their role (boxer, referee, crowd). Deep OC-SORT with a DINOv2-S re-ID head keeps identities through clinches and camera cuts. A lock step assigns each track to red, blue, ref or nobody for the whole round at once (least-cost matching on re-ID and role). A distilled pose student (DINOv2 ViT-S, taught by SAM 3D Body) gives 2D and 3D joints. The punch spotter looks only at pixels: both fighters' box tubes go into one model that says who threw what, frame by frame. MViTv2-S calls landed or not from a 16-frame contact clip, and a VideoMAE ViT-S calls head or body.</p>
+  <p>Training ran as 100+ Slurm jobs on the UTRGV GPU cluster plus a home RTX box. Changes were gated by paired-bootstrap tests on fixed held-out fights, and a GPU regression check runs on every merge.</p>
+
+  <h3>The data, rendered</h3>
+  <p>Everything below is real output from one round, Canelo&ndash;GGG II R10, pulled from the pipeline's run directory and rendered in your browser. Each block is one tensor the system actually passes around.</p>
+  <table id="inventory">
+    <tr><th>tensor</th><th class="mono">shape</th><th>what</th></tr>
+    <tr><td>frames</td><td class="mono">(5400, 480, 854, 3) u8</td><td>the broadcast, 30 fps, 180 s</td></tr>
+    <tr><td>tracks</td><td class="mono">(5400, 2, 4) f32</td><td>red / blue locked boxes, plus head and torso boxes</td></tr>
+    <tr><td>pose</td><td class="mono">(5400, 2, 17, 2) + (5400, 2, 17)</td><td>COCO-17 joints per fighter and their scores</td></tr>
+    <tr><td>spotter tubes</td><td class="mono">(2, T, 224, 224, 3) u8</td><td>a square window per fighter, widened toward the opponent</td></tr>
+    <tr><td>spotter output</td><td class="mono">(T, 2, 3) + (T, 2, 4)</td><td>per frame: background / left / right, and straight / hook / uppercut / overhand</td></tr>
+    <tr><td>contact clips</td><td class="mono">(133, 18, 128, 128, 3) u8</td><td>one per punch, around the glove, for the landing model</td></tr>
+    <tr><td>re-ID input</td><td class="mono">(N, 3, 224, 112) f32</td><td>a fighter crop, 16 &times; 8 patches of 14 px</td></tr>
+    <tr><td>re-ID output</td><td class="mono">(N, 512) f32, &#8214;v&#8214;=1</td><td>DINOv2-S [CLS, mean patch] &rarr; linear + BN neck</td></tr>
+    <tr><td>events</td><td class="mono">133 &times; dict</td><td>frame, side, technique, target, p_landed, p_body, power&hellip;</td></tr>
+  </table>
+
+  <!-- 1. frames + tracks + pose -->
+  <h3>1 &middot; Image sequence, tracks and pose</h3>
+  <p>The raw frames (12 s, 360 frames) with the pipeline's per-frame state drawn on top: locked red and blue boxes, head and torso boxes, COCO-17 skeletons, and each punch as the spotter fires it. Step through frame by frame.</p>
+  <div class="panel">
+    <div class="stack dark"><video id="v1" src="media/window.mp4" muted playsinline preload="auto"></video><canvas id="c1" class="over" width="854" height="480"></canvas></div>
+    <div class="toolbar">
+      <button id="p1">play</button><button id="b1">&lsaquo; frame</button><button id="f1">frame &rsaquo;</button>
+      <input id="s1" type="range" min="0" max="359" value="0">
+      <span id="t1" class="k">f 1140</span>
+    </div>
+    <div class="toolbar">
+      <label><input type="checkbox" id="o_box" checked> boxes</label>
+      <label><input type="checkbox" id="o_ht"> head / torso</label>
+      <label><input type="checkbox" id="o_kp" checked> skeleton</label>
+      <label><input type="checkbox" id="o_ev" checked> punches</label>
+      <span id="e1"></span>
+    </div>
+    <img id="strip" src="media/filmstrip.jpg" alt="12 evenly spaced frames of the window" style="cursor:pointer">
+    <p class="cap">Filmstrip: 12 evenly spaced frames from the 360. Click one to seek.</p>
+  </div>
+
+  <h3>2 &middot; Pose sequence</h3>
+  <p>The same joints with the pixels taken away, over the whole three-minute round (every 3rd frame). Below that, arm extension (wrist-to-shoulder distance over torso length) for each arm. Punches show up as spikes, and the ticks mark where the image-only spotter called one. The spotter never sees pose; the two agree anyway.</p>
+  <div class="panel">
+    <canvas id="c2" width="854" height="400" class="dark" style="width:100%"></canvas>
+    <canvas id="g2" width="854" height="170" style="width:100%;cursor:crosshair"></canvas>
+    <div class="toolbar"><button id="p2">play</button><input id="s2" type="range" min="0" max="1799" value="380"><span id="t2" class="k"></span></div>
+    <pre id="kp2" class="mono" style="font-size:11px;line-height:1.4;max-height:170px;overflow:auto;background:#f8f8f8;padding:.7em;margin:0"></pre>
+    <p class="cap">The raw tensor for the current frame, as stored: <code>red_kp[t]</code> &rarr; 17 &times; (x, y) in source pixels, plus a score per joint. Off-screen legs score 0 and aren't drawn.</p>
+  </div>
+
+  <h3>3 &middot; Punch spotter: the tube tensors</h3>
+  <p>The spotter's input. Each fighter gets a 224&times;224 window that follows them, kept square and widened toward the opponent, smoothed within a camera shot. Both tubes go through RegNetY-002 &rarr; TSM &rarr; BiGRU as a pair, over 96-frame windows. Output per frame: P(background / left / right) and P(straight / hook / uppercut / overhand). I re-ran the deployed model on this window for the page, and it fires on all 11 punches the shipped pipeline called.</p>
+  <div class="panel">
+    <div class="cols2" style="align-items:start">
+      <div>
+        <video id="v3" src="media/tubes.mp4" muted playsinline preload="auto" loop style="width:100%;image-rendering:auto"></video>
+        <div class="toolbar"><button id="p3">play</button><span class="r">red tube</span> | <span class="b">blue tube</span><span id="t3" class="k"></span></div>
+      </div>
+      <pre id="ty3" class="mono" style="font-size:11px;line-height:1.5;margin:0;background:#f8f8f8;padding:.7em"></pre>
+    </div>
+    <canvas id="g3" width="854" height="230" style="width:100%;cursor:crosshair"></canvas>
+    <p class="cap">Solid: P(left hand). Dashed: P(right hand). Shaded: 1 &minus; P(background), the punch score; peaks over the 0.4 threshold (NMS 4) become events. Triangles mark the shipped events.</p>
+  </div>
+  <p>One slice of the tensor: 16 consecutive frames around Golovkin's (red) landed left hook at frame 1146, from both fighters' tubes. The model sees 96 at a time.</p>
+  <div class="panel">
+    <canvas id="c3s" width="854" height="320" style="width:100%"></canvas>
+    <div class="toolbar"><span>slice t</span><input id="s3s" type="range" min="0" max="15" value="6"><span id="t3s" class="k"></span></div>
+  </div>
+
+  <h3>4 &middot; Contact clips: the landing model's input</h3>
+  <p>For every punch, an 18&times;128&times;128&times;3 clip centred on the thrower's glove goes to MViTv2-S (landed, clean, power) and a VideoMAE ViT-S (head or body). These are 22 of the round's 133, including all 11 from the window above. Click one to unpack it.</p>
+  <div class="panel">
+    <div id="tiles" class="tile-grid"></div>
+    <div id="clipd" style="margin-top:1.2em"></div>
+  </div>
+
+  <h3>5 &middot; DINOv2 re-ID: who is who</h3>
+  <p>Tracking through clinches is the hard part, because two fighters overlap and the boxes merge. The tracker's appearance model is DINOv2 ViT-S/14 at 224&times;112, its [CLS] and mean patch token concatenated, then a linear + BN neck to a 512-d unit vector. I fine-tuned it on boxer crops with clinch hard negatives, which cut identity swaps from 6.2 to 1.2 per round. Below: 258 crops from this round, every 40th frame.</p>
+  <div class="panel">
+    <div class="toolbar"><label><input type="radio" name="rv" value="px" checked> pixels</label><label><input type="radio" name="rv" value="pt"> patch tokens &rarr; PCA &rarr; RGB</label><span>(16 &times; 8 tokens of 384-d, first 3 principal components)</span></div>
+    <canvas id="c5g" width="854" height="236" style="width:100%"></canvas>
+    <div class="cols2" style="margin-top:12px">
+      <div><canvas id="c5s" width="420" height="420" style="width:100%;cursor:crosshair;border:1px solid #eee"></canvas><p class="cap">The 512-d embeddings, PCA to 2D. Hover a point to see the crop and its vector.</p></div>
+      <div><canvas id="c5m" width="420" height="420" style="width:100%;image-rendering:pixelated;border:1px solid #eee"></canvas><p class="cap">Cosine similarity, 258 &times; 258, red crops first and then blue. Darker means more similar.</p></div>
+    </div>
+    <div id="h5" class="toolbar" style="min-height:120px;align-items:flex-start"></div>
+    <p id="reidnote" class="note"></p>
+  </div>
+
+  <h3>6 &middot; The round</h3>
+  <div class="panel">
+    <canvas id="c6" width="854" height="150" style="width:100%"></canvas>
+    <p class="cap">All 133 punches over 180 s. Filled means the model called it landed; the height of each mark is P(landed).</p>
+    <div id="stats6"></div>
+    <canvas id="c6b" width="854" height="200" style="width:100%"></canvas>
+    <p class="cap">Live-mode compute per 20 s chunk by stage, on one RTX 3080 Ti. Every chunk finishes under 20 s (real-time factor 0.59), so it keeps up with a live feed.</p>
+  </div>
+
+  <h3>Also</h3>
+  <ul>
+    <li>Data engine: 1,300 labelled rounds, per-punch stats for 1,200+ bouts aligned to video with Needleman&ndash;Wunsch, pseudo-labels, SAM 2 masks.</li>
+    <li>Live: three phones at a gym, one GPU (CUDA MPS), 20 s chunks, overlays in Chrome, a session pack after the bell.</li>
+    <li>On-device coach: RTMPose + ST-GCN++ in CoreML on iPhone, optional wrist IMUs.</li>
+    <li>Self-hosted Git (Forgejo) and CI with a GPU regression check on every merge.</li>
+  </ul>
+  <p class="tags">pytorch &middot; tensorrt &middot; onnx &middot; timm &middot; d-fine &middot; dinov2 &middot; mvitv2 &middot; videomae &middot; sam 2 &middot; slurm &middot; react native &middot; coreml</p>
+  <p class="cap">Broadcast footage belongs to its owners. It's shown at low resolution as research output.</p>
+</article>
+</div>
+</main>
+
+<footer class="site-footer"><div class="wrap"><a href="../">Cedric Slavin</a> &middot; <a href="https://github.com/cswxyz">github.com/cswxyz</a></div></footer>
+<script src="tracer.js"></script>
+</body>
+</html>
