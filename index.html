@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cedric Slavin</title>
+<meta name="description" content="Cedric Slavin: computer engineering at UTRGV. Computer vision (Tracer), ML, and apps and sites shipped for RGV businesses.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="hero" style="background-image:url(assets/hero.jpg)">
+  <div class="wrap">
+    <h1 class="site-title"><a href="./">Cedric Slavin</a></h1>
+    <p class="site-description">Computer engineering, UTRGV. Vision, ML systems, apps.</p>
+  </div>
+  <a class="arrow" href="#content" aria-label="scroll down to content">&darr;</a>
+</header>
+
+<main id="content" class="site-content">
+<div class="wrap grid">
+
+  <aside class="side"><div class="sticky">
+    <h2>Projects</h2>
+    <p>I'm a computer engineering student at UTRGV (graduating Aug 2027). I build computer vision systems, and I ship apps and websites for businesses in the Rio Grande Valley through my agency, CSZ Digital. I'm looking for ML / CV / software engineering roles.</p>
+    <ul>
+      <li><a href="https://github.com/cswxyz">github.com/cswxyz</a></li>
+      <li><a href="resume.pdf">resume (pdf)</a></li>
+      <li><a href="mailto:cedricslavin@gmail.com">cedricslavin@gmail.com</a></li>
+    </ul>
+    <h2>Index</h2>
+    <ul>
+      <li><a href="#tracer">Tracer</a></li>
+      <li><a href="#rl">Multi-agent Q-learning</a></li>
+      <li><a href="#guitar">Guitar classifier</a></li>
+      <li><a href="#staccato">Staccato Coffee</a></li>
+      <li><a href="#cajun">Cajun Creations</a></li>
+      <li><a href="#breakroom">Breakroom Barbershop</a></li>
+      <li><a href="#sesa">SESA Fleet Services</a></li>
+      <li><a href="#diegos">Diego's Farm to Table</a></li>
+      <li><a href="#tfc">The Flavor Compound</a></li>
+    </ul>
+  </div></aside>
+
+  <div class="posts">
+
+    <article id="tracer">
+      <div class="entry-meta">February 2025 &ndash; present</div>
+      <h2 class="entry-title"><a href="tracer/">Tracer: every punch in a boxing broadcast, from one camera</a></h2>
+      <div class="media"><a class="bare" href="tracer/"><video src="tracer/media/overlay.mp4" poster="tracer/media/poster.jpg" autoplay muted loop playsinline></video></a></div>
+      <p>My senior design project, built solo. It detects, attributes and classifies every punch: who threw it, which hand, what type, head or body, landed or not. D-FINE on TensorRT, Deep OC-SORT with a DINOv2 re-ID head, a pixel-only pair spotter (RegNetY + TSM + BiGRU), and MViTv2-S for landing. Event F1 0.78&ndash;0.83 on held-out pro fights. Identity swaps went from 6.2 to 1.2 per round.</p>
+      <p>The project page renders the actual data: frames, tracks, pose sequences, the spotter's tube tensors and per-frame probabilities, contact clips, DINOv2 patch tokens and embeddings.</p>
+      <p class="more"><a href="tracer/">See the data, rendered &rarr;</a></p>
+      <p class="tags">pytorch &middot; tensorrt &middot; dinov2 &middot; mvitv2 &middot; slurm &middot; react native</p>
+    </article>
+
+    <article id="rl">
+      <div class="entry-meta">November 8, 2024 &middot; hackathon win</div>
+      <h2 class="entry-title"><a href="rl/">Teaching cars to share a ring road with Q-learning</a></h2>
+      <div class="media" style="max-width:340px"><a class="bare" href="rl/"><img src="rl/policy.gif" alt="four cars driving a circular road under a learned Q-learning policy"></a></div>
+      <p>A 24-hour lab hackathon on the CARLO driving simulator: get several cars around a circular track with no collisions. I designed the reward shaping, the observation space and the training loop, and we were the only team to solve it. The page runs the learned Q-table live in your browser.</p>
+      <p class="more"><a href="rl/">Watch it drive &rarr;</a></p>
+      <p class="tags">python &middot; reinforcement learning &middot; q-learning</p>
+    </article>
+
+    <article id="guitar">
+      <div class="entry-meta">2024</div>
+      <h2 class="entry-title"><a href="guitar/">Which Fender is it? A guitar classifier</a></h2>
+      <div class="media"><a class="bare" href="guitar/"><img src="guitar/samples/fender_jaguar_03.jpg" alt="a Fender Jaguar from the dataset" style="max-width:260px"></a></div>
+      <p>I scraped and labelled a 10-class Fender dataset (Jaguar, Jazzmaster, Mustang and friends) and fine-tuned an Xception with transfer learning and augmentation. It was served with Flask, and now it also runs client-side with TensorFlow.js. Pick a photo and it classifies it in your browser.</p>
+      <p class="more"><a href="guitar/">Try it &rarr;</a></p>
+      <p class="tags">tensorflow &middot; keras &middot; tf.js &middot; flask</p>
+    </article>
+
+    <article id="staccato">
+      <div class="entry-meta">June 2026 &middot; App Store</div>
+      <h2 class="entry-title"><a href="https://apps.apple.com/us/app/staccato-coffee/id6768073966">Staccato Coffee</a></h2>
+      <div class="shots">
+        <img src="apps/staccato-01-home.jpg" alt="Staccato app home"><img src="apps/staccato-02-menu.jpg" alt="menu"><img src="apps/staccato-03-customize.jpg" alt="customize a drink"><img src="apps/staccato-04-cart.jpg" alt="cart"><img src="apps/staccato-05-rewards.jpg" alt="rewards">
+      </div>
+      <p>Ordering app and kitchen display system for a McAllen coffee house. Native iOS (SwiftUI, Apple Pay) and an Expo build for Android, on Supabase. Orders, payments and the loyalty program run through the Square API, and tickets land on the bar's KDS live. Version 2.0.8 is on the App Store.</p>
+      <p class="more"><a href="https://apps.apple.com/us/app/staccato-coffee/id6768073966">App Store &rarr;</a></p>
+      <p class="tags">swiftui &middot; expo &middot; square api &middot; supabase &middot; kds</p>
+    </article>
+
+    <article id="cajun">
+      <div class="entry-meta">November 2026 &middot; App Store</div>
+      <h2 class="entry-title"><a href="https://apps.apple.com/us/app/cajun-creations/id6822596004">Cajun Creations</a></h2>
+      <div class="shots">
+        <img src="apps/cajun-1-home.jpg" alt="Cajun Creations app home"><img src="apps/cajun-2-menu.jpg" alt="menu"><img src="apps/cajun-3-item.jpg" alt="menu item"><img src="apps/cajun-4-cart.jpg" alt="cart"><img src="apps/cajun-5-find-us.jpg" alt="find the truck">
+      </div>
+      <p>Order-ahead app for an RGV Cajun seafood food truck: menu, cart, checkout, and where the truck is today. Built with React Native (Expo) on a Next.js back office with a CRM, shipped to the App Store and Google Play.</p>
+      <p class="more"><a href="https://apps.apple.com/us/app/cajun-creations/id6822596004">App Store &rarr;</a></p>
+      <p class="tags">react native &middot; expo &middot; next.js &middot; stripe</p>
+    </article>
+
+    <article id="breakroom">
+      <div class="entry-meta">2026</div>
+      <h2 class="entry-title">Breakroom Barbershop</h2>
+      <p>Booking and rewards for an 11-chair McAllen barbershop, replacing their old loyalty vendor. A SwiftUI iOS app for customers. A Go agent that books through Booksy (driving a self-hosted headless browser), takes payment and loyalty through Square, and runs the staff check-in screen. A Next.js owner dashboard for weekly barber payouts, revenue per barber and receptionist commissions.</p>
+      <p class="tags">swiftui &middot; go &middot; fly.io &middot; square &middot; supabase &middot; next.js</p>
+    </article>
+
+    <article id="sesa">
+      <div class="entry-meta">May 2024 &ndash; present</div>
+      <h2 class="entry-title"><a href="https://sesafleetservices.com">SESA Fleet Services</a></h2>
+      <div class="pair media"><a class="bare" href="https://sesafleetservices.com"><img src="sites/sesa-desktop.jpg" alt="sesafleetservices.com on desktop"></a><img src="sites/sesa-mobile.jpg" alt="sesafleetservices.com on a phone"></div>
+      <p>I'm the IT engineer for a nationwide fleet-maintenance company out of Weslaco. I moved their site off Squarespace to a full-stack TypeScript rebuild (Next.js, Neon, Resend), and online applications went up 50%. I also built the employee logging app, the Linux servers and the network, with Tailscale for remote access.</p>
+      <p class="more"><a href="https://sesafleetservices.com">sesafleetservices.com &rarr;</a></p>
+    </article>
+
+    <article id="diegos">
+      <div class="entry-meta">2026</div>
+      <h2 class="entry-title"><a href="https://diegosfoodtruck.com">Diego's Farm to Table</a></h2>
+      <div class="pair media"><a class="bare" href="https://diegosfoodtruck.com"><img src="sites/diegos-desktop.jpg" alt="diegosfoodtruck.com on desktop"></a><img src="sites/diegos-mobile.jpg" alt="diegosfoodtruck.com on a phone"></div>
+      <p>The site and platform behind a McAllen farm-to-table food truck: online ordering, memberships (a farm club), a kitchen display, perks and payouts. Next.js, Supabase and Stripe Connect, with SMS routing to the kitchen.</p>
+      <p class="more"><a href="https://diegosfoodtruck.com">diegosfoodtruck.com &rarr;</a></p>
+    </article>
+
+    <article id="tfc">
+      <div class="entry-meta">2026</div>
+      <h2 class="entry-title"><a href="https://theflavorcompound.com">The Flavor Compound</a></h2>
+      <div class="pair media"><a class="bare" href="https://theflavorcompound.com"><img src="sites/tfc-desktop.jpg" alt="theflavorcompound.com on desktop"></a><img src="sites/tfc-mobile.jpg" alt="theflavorcompound.com on a phone"></div>
+      <p>The site for a custom cake and cookie bakery in McAllen: the catalogue, a gallery, custom-order intake and careers.</p>
+      <p class="more"><a href="https://theflavorcompound.com">theflavorcompound.com &rarr;</a></p>
+    </article>
+
+  </div>
+</div>
+</main>
+
+<footer class="site-footer"><div class="wrap">Cedric Slavin &middot; Weslaco, TX &middot; <a href="https://github.com/cswxyz">github.com/cswxyz</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-agent Q-learning on a ring road — Cedric Slavin</title>
+<meta name="description" content="Tabular Q-learning for collision-free multi-car driving on CARLO's circular road, running live in the browser.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="single">
+<header class="hero short" style="background-image:url(../assets/hero.jpg)">
+  <div class="wrap"><p class="site-title"><a href="../">Cedric Slavin</a></p><p class="site-description">Computer engineering, UTRGV. Vision, ML systems, apps.</p></div>
+</header>
+<main class="site-content"><div class="wrap"><article>
+  <div class="crumb"><a href="../">&larr; all projects</a></div>
+  <div class="entry-meta">November 8, 2024 &middot; 24-hour hackathon &middot; won</div>
+  <h1 class="entry-title">Teaching cars to share a ring road with Q-learning</h1>
+  <p class="lede">The UTRGV lab hackathon challenge: get autonomous cars around CARLO's circular track without hitting the walls or each other. I wrote the reward shaping, observation space and training loop, and ours was the only team to solve it. <a href="hackresearchwin.pdf">The write-up from that night (PDF)</a>.</p>
+
+  <figure class="media" style="max-width:420px">
+    <img id="gif" src="policy.gif" alt="four cars driving around a circular two-lane road under the learned policy" style="image-rendering:auto">
+    <figcaption id="gifcap"></figcaption>
+  </figure>
+
+  <h3>Live: the learned policy, in your browser</h3>
+  <p>The same dynamics as CARLO (kinematic bicycle model, 4&times;2 m cars, friction 0.06, dt = 0.1 s), ported to JavaScript. Each car looks up its state in the learned Q-table and takes the greedy action. Every reset draws new start positions and a new cruise speed per car, so fast cars catch slow ones and have to change lanes. Some runs end in a crash; that's the honest failure rate.</p>
+  <div class="panel">
+    <canvas id="sim" width="560" height="560" style="width:100%;max-width:560px;background:#ccc"></canvas>
+    <div class="toolbar"><button id="reset">new run</button><button id="pause">pause</button><label><input type="checkbox" id="fast"> 4&times;</label><span id="simstat" class="k"></span></div>
+    <pre id="obs" class="mono" style="font-size:11px;line-height:1.45;background:#f8f8f8;padding:.7em;max-width:560px"></pre>
+  </div>
+
+  <h3>The setup</h3>
+  <table>
+    <tr><th>part</th><th>what</th></tr>
+    <tr><td>world</td><td>CARLO's circular road: 120&times;120 m, inner building r = 30 m, two 3.5 m lanes + 0.5 m marker (drivable 30&ndash;37.5 m)</td></tr>
+    <tr><td>agents</td><td class="mono">4 cars, one shared Q-table (parameter sharing)</td></tr>
+    <tr><td>state</td><td class="mono">lane offset (11) &times; radial velocity (7) &times; speed / cruise (3) &times; gap to car ahead (4) &times; its lane (3) = 2,772</td></tr>
+    <tr><td>actions</td><td class="mono">steer adjust {&minus;.12, &minus;.04, 0, .04, .12} rad on the curve's own angle &times; throttle {0, 1, 3} m/s&sup2; = 15</td></tr>
+    <tr><td>reward / tick</td><td class="mono">+1 alive + 4&middot;arc progress (m) &minus; 0.15&middot;|lane-centre error| &minus; 0.2&middot;|steer|, &minus;100 on any contact</td></tr>
+    <tr><td>update</td><td class="mono">Q(s,a) &larr; Q(s,a) + &alpha;[r + &gamma; max<sub>a'</sub> Q(s',a') &minus; Q(s,a)], &alpha; = 0.1, &gamma; = 0.97, &epsilon;-greedy</td></tr>
+  </table>
+
+  <h3>Training</h3>
+  <canvas id="curve" width="760" height="230" style="width:100%"></canvas>
+  <p class="cap" id="curvecap"></p>
+  <p id="result"></p>
+
+  <p class="note">About this page: my original fork of the lab's <a href="https://github.com/cpena107/CARLO">CARLO</a> repo is gone, so I rebuilt the experiment for this page from the write-up and CARLO's code. It's the same track, car dynamics, action set and reward idea, vectorised in NumPy so it trains in minutes. The numbers above come from that rebuild and are measured, not quoted from 2024.</p>
+  <p class="tags">python &middot; numpy &middot; reinforcement learning &middot; q-learning &middot; multi-agent &middot; carlo</p>
+</article></div></main>
+<footer class="site-footer"><div class="wrap"><a href="../">Cedric Slavin</a> &middot; <a href="https://github.com/cswxyz">github.com/cswxyz</a></div></footer>
+<script src="sim.js"></script>
+</body>
+</html>
