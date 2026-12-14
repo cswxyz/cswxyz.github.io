@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cedric Slavin</title>
-<meta name="description" content="Cedric Slavin: computer engineering at UTRGV. Computer vision (Tracer), ML, and apps and sites shipped for RGV businesses.">
+<meta name="description" content="Cedric Slavin: computer engineering at UTRGV. Computer vision (punch detection for boxing broadcasts), ML, and apps and sites shipped for RGV businesses.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -30,7 +30,7 @@
     </ul>
     <h2>Index</h2>
     <ul>
-      <li><a href="#tracer">Tracer</a></li>
+      <li><a href="#tracer">Punch detection</a></li>
       <li><a href="#rl">Multi-agent Q-learning</a></li>
       <li><a href="#guitar">Guitar classifier</a></li>
       <li><a href="#work">Apps and websites</a></li>
@@ -41,7 +41,7 @@
 
     <article id="tracer">
       <div class="entry-meta">February 2025 &ndash; present</div>
-      <h2 class="entry-title"><a href="tracer/">Tracer: every punch in a boxing broadcast, from one camera</a></h2>
+      <h2 class="entry-title"><a href="tracer/">Single-Camera Punch Detection for Boxing Broadcasts</a></h2>
       <div class="media"><a class="bare" href="tracer/"><video src="tracer/media/overlay.mp4" poster="tracer/media/poster.jpg" autoplay muted loop playsinline></video></a></div>
       <p>My senior design project, built solo. It detects, attributes and classifies every punch: who threw it, which hand, what type, head or body, landed or not. D-FINE on TensorRT, Deep OC-SORT with a DINOv2 re-ID head, a pixel-only pair spotter (RegNetY + TSM + BiGRU), and MViTv2-S for landing. Event F1 0.78&ndash;0.83 on held-out pro fights. Identity swaps went from 6.2 to 1.2 per round.</p>
       <p>The project page renders the actual data: frames, tracks, pose sequences, the spotter's tube tensors and per-frame probabilities, contact clips, DINOv2 patch tokens and embeddings.</p>
