@@ -17,7 +17,7 @@ code { background: #f6f6f6; padding: 1px 4px; border-radius: 2px; }
 
 /* header */
 .hero { position: relative; min-height: 52vh; display: flex; align-items: flex-end; background: #222 center/cover no-repeat; color: #fff; }
-.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(0,0,0,.35) 100%); }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.08) 0%, rgba(0,0,0,.42) 100%); }
 .hero.short { min-height: 34vh; }
 .hero .wrap { position: relative; z-index: 1; padding-bottom: 3.2em; width: 100%; }
 .site-title { margin: 0; font-size: clamp(28px, 4.6vw, 48px); font-weight: 800; line-height: 1.15; letter-spacing: .08em; text-transform: uppercase; }
@@ -105,3 +105,8 @@ td.mono, th.mono { font-family: var(--mono); font-size: 12px; }
   pre { overflow-x: auto; }
   .site-description { font-size: 15px; }
 }
+.sitegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 1.2em; }
+.sitegrid img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 1px solid #e3e3e3; }
+table.work td:first-child { width: 34%; padding-right: 1em; }
+table.work td { font-size: 14px; }
+@media (max-width: 48em) { table.work { display: table; } }
