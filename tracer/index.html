@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Single-Camera Punch Detection for Boxing Broadcasts — Cedric Slavin</title>
-<meta name="description" content="Single-Camera Punch Detection for Boxing Broadcasts: every punch, attributed and classified. The data, rendered: frames, tracks, pose sequences, punch tensors, DINOv2 re-ID embeddings.">
+<title>Computer Vision Punch Detection for Boxing Broadcasts — Cedric Slavin</title>
+<meta name="description" content="Computer Vision Punch Detection for Boxing Broadcasts: every punch, attributed and classified. The data, rendered: frames, tracks, pose sequences, punch tensors, DINOv2 re-ID embeddings.">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body class="single">
@@ -21,13 +21,14 @@
 <article>
   <div class="crumb"><a href="../">&larr; all projects</a></div>
   <div class="entry-meta">February 2025 &ndash; present &middot; senior design</div>
-  <h1 class="entry-title">Single-Camera Punch Detection for Boxing Broadcasts</h1>
+  <h1 class="entry-title">Computer Vision Punch Detection for Boxing Broadcasts</h1>
 
   <p class="lede">Video in. Out: every punch per fighter, which hand, what type, head or body, landed or not. It runs offline on fight video, live on three phones at a gym, and behind an app. I built all of it: data engine, models, tracker, live system, overlay, app. About 200k lines of Python and TypeScript.</p>
 
   <figure class="media">
-    <video src="media/overlay.mp4" poster="media/poster.jpg" autoplay muted loop playsinline controls></video>
-    <figcaption>The current overlay (v0.8) rendered from the pipeline's output: Canelo vs GGG II, round 4, 2:20 to 2:05 on the clock, the round's busiest 15 s. SAM 2 boxes, a stack per corner saying what each punch was and where it went, quality dots and power. Nothing here is hand-drawn; it's a render of model outputs.</figcaption>
+    <video id="fightvid" data-base="media/" autoplay muted loop playsinline controls preload="metadata"></video>
+    <figcaption id="fightcap" data-tail="The current overlay (v0.8), rendered from the pipeline's output: tracked boxes, a stack per corner saying what each punch was and where it went, quality dots and power. Nothing is hand-drawn."></figcaption>
+    <div class="clipgrid" id="fightgrid"></div>
   </figure>
 
   <div class="cols2">
@@ -47,7 +48,7 @@
   </table>
 
   <h3>The pipeline</h3>
-  <figure class="media"><img src="media/pipeline.svg" alt="pipeline: people (D-FINE), tracks (Deep OC-SORT + DINOv2 re-ID), red and blue (lock + kit identity), clean up (pose student), punches (RegNetY-002 + TSM + BiGRU on both fighters' tubes), landed (MViTv2-S), head or body (ViT-S), out"></figure>
+  <figure class="media"><a class="bare" href="media/pipeline.svg"><img src="media/pipeline.svg" alt="pipeline: people (D-FINE), tracks (Deep OC-SORT + DINOv2 re-ID), red and blue (lock + kit identity), clean up (pose student), punches (RegNetY-002 + TSM + BiGRU on both fighters' tubes), landed (MViTv2-S), head or body (ViT-S), out"></a><figcaption>Tap to open full size.</figcaption></figure>
   <p>Eight steps, one config file. D-FINE on TensorRT finds people and their role (boxer, referee, crowd). Deep OC-SORT with a DINOv2-S re-ID head keeps identities through clinches and camera cuts. A lock step assigns each track to red, blue, ref or nobody for the whole round at once (least-cost matching on re-ID and role). A distilled pose student (DINOv2 ViT-S, taught by SAM 3D Body) gives 2D and 3D joints. The punch spotter looks only at pixels: both fighters' box tubes go into one model that says who threw what, frame by frame. MViTv2-S calls landed or not from a 16-frame contact clip, and a VideoMAE ViT-S calls head or body.</p>
   <p>Training ran as 100+ Slurm jobs on the UTRGV GPU cluster plus a home RTX box. Changes were gated by paired-bootstrap tests on fixed held-out fights, and a GPU regression check runs on every merge.</p>
 
@@ -159,6 +160,7 @@
 </main>
 
 <footer class="site-footer"><div class="wrap"><a href="../">Cedric Slavin</a> &middot; <a href="https://github.com/cswxyz">github.com/cswxyz</a></div></footer>
+<script src="fights.js"></script>
 <script src="tracer.js"></script>
 </body>
 </html>

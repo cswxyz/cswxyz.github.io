@@ -110,3 +110,45 @@ td.mono, th.mono { font-family: var(--mono); font-size: 12px; }
 table.work td:first-child { width: 34%; padding-right: 1em; }
 table.work td { font-size: 14px; }
 @media (max-width: 48em) { table.work { display: table; } }
+
+/* fight clip switcher */
+.fights { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 .6em; font-family: var(--mono); font-size: 12px; }
+.fights button { font: inherit; border: 1px solid #ccc; background: #fff; padding: 5px 10px; cursor: pointer; color: var(--mute); }
+.fights button.on { border-color: #222; color: #222; background: #f4f4f4; }
+.clipgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0; }
+.clipgrid button { padding: 0; border: 2px solid transparent; background: none; cursor: pointer; text-align: left; font: 11px/1.3 var(--mono); color: var(--mute); }
+.clipgrid button.on { border-color: #222; }
+.clipgrid img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.clipgrid span { display: block; padding: 4px 4px 3px; }
+
+/* phones */
+@media (max-width: 48em) {
+  body { font-size: 15px; }
+  .wrap { padding: 0 16px; }
+  .hero { min-height: 38vh; }
+  .hero.short { min-height: 22vh; }
+  .hero .wrap { padding-bottom: 1.6em; }
+  .site-content { padding-top: 2em; }
+  .side .index { display: none; }
+  .side ul { margin-bottom: 0; }
+  article { margin-bottom: 3em; }
+  .entry-title { font-size: 22px; line-height: 1.3; }
+  .single .entry-title { font-size: 24px; }
+  .single .lede { font-size: 16px; }
+  article h3 { margin-top: 2em; }
+  .media { margin: 1em -16px 1.2em; }
+  .media figcaption { padding: 0 16px; }
+  .shots img { width: 118px; }
+  .sitegrid { grid-template-columns: 1fr 1fr; }
+  .sitegrid a:last-child { grid-column: 1 / -1; }
+  table.work tr { display: block; border-bottom: 1px solid var(--line); padding: .6em 0; }
+  table.work td { display: block; width: auto !important; border: 0; padding: 0; }
+  table.work td:first-child { margin-bottom: .25em; }
+  .toolbar { font-size: 13px; gap: 8px 12px; }
+  .toolbar button, .fights button { min-height: 36px; padding: 4px 12px; }
+  .toolbar input[type=range] { min-width: 100%; order: 9; height: 28px; }
+  .tile-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+  .clipgrid { gap: 5px; }
+  .clipgrid span { font-size: 10px; }
+  pre { font-size: 10px !important; }
+}
