@@ -41,7 +41,7 @@
 
     <article id="tracer">
       <div class="entry-meta">February 2025 &ndash; present</div>
-      <h2 class="entry-title"><a href="tracer/">Automated Punch Detection in Boxing Broadcasts using Computer Vision</a></h2>
+      <h2 class="entry-title"><a href="tracer/">Automated Punch Detection for Boxing Broadcasts using Computer Vision</a></h2>
       <div class="media"><a class="bare" href="tracer/"><video id="fightvid" data-base="tracer/media/" autoplay muted playsinline preload="metadata"></video></a></div>
       <p>My senior design project, built solo. It detects, attributes and classifies every punch: who threw it, which hand, what type, head or body, landed or not. D-FINE on TensorRT, Deep OC-SORT with a DINOv2 re-ID head, a pixel-only pair spotter (RegNetY + TSM + BiGRU), and MViTv2-S for landing. Event F1 0.78&ndash;0.83 on held-out pro fights. Identity swaps went from 6.2 to 1.2 per round.</p>
       <p>The project page renders the actual data: frames, tracks, pose sequences, the spotter's tube tensors and per-frame probabilities, contact clips, DINOv2 patch tokens and embeddings.</p>
