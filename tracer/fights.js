@@ -1,7 +1,7 @@
 // The overlay clips. On the project page: a picker under the video. On the home page: plays them one after another.
 const FIGHTS = [
-  { id: 'canelo', file: 'overlay.mp4', poster: 'poster.jpg', label: 'Canelo–GGG II, R4',
-    cap: 'Canelo vs GGG II, round 4, 2:20 to 2:05 on the clock, the round\'s busiest 15 s.' },
+  { id: 'haney-loma', file: 'overlay-haney-loma.mp4', poster: 'poster-haney-loma.jpg', label: 'Haney–Lomachenko, R10',
+    cap: 'Haney vs Lomachenko, round 10, 2:02 to 1:48 on the clock: Lomachenko lets a nine-punch burst go.' },
 ];
 
 (function () {
