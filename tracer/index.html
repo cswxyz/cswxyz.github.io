@@ -58,7 +58,7 @@
   <p>Training ran as 100+ Slurm jobs on the UTRGV GPU cluster plus a home RTX box. Changes were gated by paired-bootstrap tests on fixed held-out fights, and a GPU regression check runs on every merge.</p>
 
   <h3>The data, rendered</h3>
-  <p>Everything below is real output from one round, Canelo&ndash;GGG II R10, run on an earlier version of the models, pulled from the pipeline's run directory and rendered in your browser. Each block is one tensor the system actually passes around.</p>
+  <p>Everything below is real output from one round, Canelo&ndash;GGG II R10, run on an earlier version of the models, pulled from the pipeline's run directory and rendered in your browser. Section 2 is the exception: that is the live detector on the Haney&ndash;Lomachenko clip. Each block is one tensor the system actually passes around.</p>
   <table id="inventory">
     <tr><th>tensor</th><th class="mono">shape</th><th>what</th></tr>
     <tr><td>frames</td><td class="mono">(5400, 480, 854, 3) u8</td><td>the broadcast, 30 fps, 180 s</td></tr>
@@ -73,8 +73,8 @@
   </table>
 
   <!-- 1. frames + tracks + pose -->
-  <h3>1 &middot; Image sequence, tracks and pose</h3>
-  <p>The raw frames (12 s, 360 frames) with the pipeline's per-frame state drawn on top: locked red and blue boxes, head and torso boxes, COCO-17 skeletons, and each punch as the spotter fires it. Step through frame by frame.</p>
+  <h3>1 &middot; Image sequence and tracks</h3>
+  <p>The raw frames (12 s, 360 frames) with the pipeline's per-frame state drawn on top: locked red and blue boxes, and each punch as the spotter fires it. Head and torso boxes and the pose skeleton can be switched on; no model reads them. Step through frame by frame.</p>
   <div class="panel">
     <div class="stack dark"><video id="v1" src="media/window.mp4" muted playsinline preload="auto"></video><canvas id="c1" class="over" width="854" height="480"></canvas></div>
     <div class="toolbar">
@@ -85,7 +85,7 @@
     <div class="toolbar">
       <label><input type="checkbox" id="o_box" checked> boxes</label>
       <label><input type="checkbox" id="o_ht"> head / torso</label>
-      <label><input type="checkbox" id="o_kp" checked> skeleton</label>
+      <label><input type="checkbox" id="o_kp"> skeleton</label>
       <label><input type="checkbox" id="o_ev" checked> punches</label>
       <span id="e1"></span>
     </div>
@@ -93,14 +93,25 @@
     <p class="cap">Filmstrip: 12 evenly spaced frames from the 360. Click one to seek.</p>
   </div>
 
-  <h3>2 &middot; Pose sequence (not used to find punches)</h3>
-  <p>The same joints with the pixels taken away, over the whole three-minute round (every 3rd frame). Below that, arm extension (wrist-to-shoulder distance over torso length) for each arm. Punches show up as spikes, and the ticks mark where the image-only spotter called one. The spotter never sees pose; the two agree anyway.</p>
+  <h3>2 &middot; What the detector reads</h3>
+  <p>No joints, just frames. The live detector gets one crop per fighter, 30 times a second, and reads both crops together over 96-frame windows (3.2 s). This is the clip from the top of the page. Next to each crop is a heatmap of the pixels that pushed the punch score up (LayerCAM on the RegNet's 14 &times; 14 stage), and below it is the score for every frame.</p>
   <div class="panel">
-    <canvas id="c2" width="854" height="400" class="dark" style="width:100%"></canvas>
-    <canvas id="g2" width="854" height="170" style="width:100%;cursor:crosshair"></canvas>
-    <div class="toolbar"><button id="p2">play</button><input id="s2" type="range" min="0" max="1799" value="380"><span id="t2" class="k"></span></div>
-    <pre id="kp2" class="mono" style="font-size:11px;line-height:1.4;max-height:170px;overflow:auto;background:#f8f8f8;padding:.7em;margin:0"></pre>
-    <p class="cap">The raw tensor for the current frame, as stored: <code>red_kp[t]</code> &rarr; 17 &times; (x, y) in source pixels, plus a score per joint. Off-screen legs score 0 and aren't drawn.</p>
+    <video id="v2" src="media/see/see.mp4" muted playsinline preload="auto" loop style="width:100%;display:block"></video>
+    <div class="cols4 cap"><span class="r">red crop</span><span>what drove it</span><span class="b">blue crop</span><span>what drove it</span></div>
+    <canvas id="g2" width="854" height="230" style="width:100%;cursor:crosshair"></canvas>
+    <div class="toolbar"><button id="p2">play</button><span id="t2" class="k mono"></span></div>
+    <p class="cap">Solid: P(left hand). Dashed: P(right hand). Shaded: the punch score. Dotted: the threshold. Triangles mark the punches it called. Click the chart to jump. This is a rerun on the 1080p copy: it finds the same nine punches as the overlay above, but calls one a right straight where the overlay says right hook.</p>
+  </div>
+  <p><strong>One punch, taken apart.</strong> Pick one. The strip is the frames around it, thrower on top and opponent below, each with its heatmap. The bars are a direct test: blank three frames, run the detector again, and see how far the score falls. The box shows two more: freeze the peak frame and the score drops to almost nothing on all nine, so the call comes from the motion, not from a still. Blank the thrower's crop and it collapses too.</p>
+  <div class="panel">
+    <div class="toolbar fights" id="pk2"></div>
+    <img id="st2" alt="frames around the punch for both fighters, with heatmaps" style="width:100%;display:block">
+    <canvas id="b2" width="854" height="120" style="width:100%;margin-top:10px"></canvas>
+    <p class="cap">How much of the punch score is lost when that moment is blanked, 20 frames either side.</p>
+    <div class="cols2" style="align-items:start">
+      <div><img id="oc2" alt="patch test on both crops at the punch" style="width:100%;display:block"><p class="cap">The same test in space: a patch is blanked for 17 frames. Bright means the score fell. Thrower left, opponent right.</p></div>
+      <pre id="ex2" class="mono" style="font-size:11px;line-height:1.7;margin:0;background:#f8f8f8;padding:.7em;overflow:auto"></pre>
+    </div>
   </div>
 
   <h3>3 &middot; Punch spotter: the tube tensors</h3>

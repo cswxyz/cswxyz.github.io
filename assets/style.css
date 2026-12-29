@@ -152,3 +152,5 @@ table.work td { font-size: 14px; }
   .clipgrid span { font-size: 10px; }
   pre { font-size: 10px !important; }
 }
+
+.cols4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 4px 0 10px; }

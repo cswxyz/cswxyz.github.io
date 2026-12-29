@@ -48,7 +48,7 @@ const techName = (t) => `${TECH[t[0]] || '?'} ${t.slice(1)}`;
 async function main() {
   const [W, R] = await Promise.all([fetch('data/window.json').then((r) => r.json()), fetch('data/round.json').then((r) => r.json())]);
   const N = W.b - W.a;
-  section1(W, N); section2(R); section3(W, N); section4(R); section5(R); section6(R);
+  section1(W, N); section2(); section3(W, N); section4(R); section5(R); section6(R);
 }
 
 // ---------------------------------------------------------------- 1. frames + overlays
@@ -85,83 +85,61 @@ function section1(W, N) {
   if (v.readyState >= 2) seekFrame(v, 6); else v.addEventListener('loadeddata', () => seekFrame(v, 6), { once: true });
 }
 
-// ---------------------------------------------------------------- 2. pose sequence
-function section2(R) {
-  const c = $('c2'), ctx = c.getContext('2d'), g = $('g2'), gx = g.getContext('2d'), s = $('s2');
-  const P = R.pose, n = P.red.length, step = R.pose_every;
-  const ext = {}; // side -> [left[], right[]]
-  const d = (k, a, b) => Math.hypot(k[2 * a] - k[2 * b], k[2 * a + 1] - k[2 * b + 1]);
-  for (const side of SIDES) {
-    ext[side] = [[], []];
-    for (let i = 0; i < n; i++) {
-      const k = P[side][i];
-      if (!k) { ext[side][0].push(null); ext[side][1].push(null); continue; }
-      const torso = Math.max(20, (d(k, 5, 11) + d(k, 6, 12)) / 2);
-      ext[side][0].push(d(k, 9, 5) / torso); ext[side][1].push(d(k, 10, 6) / torso);
-    }
-  }
-  const smooth = (a) => a.map((v, i) => { if (v == null) return null; let t = 0, k = 0; for (let j = i - 2; j <= i + 2; j++) if (a[j] != null) { t += a[j]; k++; } return t / k; });
-  for (const side of SIDES) ext[side] = ext[side].map(smooth);
-  // the static chart, drawn once to an offscreen canvas
+// ---------------------------------------------------------------- 2. what the detector reads
+async function section2() {
+  const D = await fetch('data/see.json').then((r) => r.json()), N = D.b - D.a;
+  const v = $('v2'), g = $('g2'), gx = g.getContext('2d'), X = (i) => (i / (N - 1)) * g.width;
   const base = document.createElement('canvas'); base.width = g.width; base.height = g.height;
-  const bx = base.getContext('2d'), H2 = g.height / 2, X = (i) => (i / (n - 1)) * g.width;
+  const bx = base.getContext('2d'), H2 = g.height / 2;
   bx.font = '10px JetBrains Mono, monospace';
   SIDES.forEach((side, r) => {
-    const y0 = r * H2, Y = (v) => y0 + H2 - 6 - Math.min(1.6, v) / 1.6 * (H2 - 18);
-    bx.fillStyle = '#fafafa'; bx.fillRect(0, y0 + 2, g.width, H2 - 4);
-    [0, 1].forEach((arm) => {
-      bx.strokeStyle = COL[side]; bx.globalAlpha = arm ? 0.45 : 0.9; bx.lineWidth = 1; bx.beginPath();
-      let pen = false;
-      ext[side][arm].forEach((v, i) => { if (v == null) { pen = false; return; } pen ? bx.lineTo(X(i), Y(v)) : bx.moveTo(X(i), Y(v)); pen = true; });
-      bx.stroke(); bx.globalAlpha = 1;
+    const y0 = r * H2, Y = (p) => y0 + H2 - 8 - p * (H2 - 46), p = D.p[side];
+    bx.fillStyle = side === 'red' ? 'rgba(208,49,45,.14)' : 'rgba(31,102,209,.14)';
+    bx.beginPath(); bx.moveTo(0, Y(0)); p.forEach((q, i) => bx.lineTo(X(i), Y(1 - q[0]))); bx.lineTo(g.width, Y(0)); bx.fill();
+    [1, 2].forEach((k) => {
+      bx.strokeStyle = COL[side]; bx.lineWidth = 1.4; bx.setLineDash(k === 2 ? [4, 3] : []); bx.beginPath();
+      p.forEach((q, i) => (i ? bx.lineTo(X(i), Y(q[k])) : bx.moveTo(X(i), Y(q[k])))); bx.stroke();
     });
-    for (const e of R.events.filter((e) => e.side === side)) {
-      bx.fillStyle = COL[side]; const x = X(e.frame / step); bx.fillRect(x - 0.75, y0 + 4, 1.5, 7);
+    bx.setLineDash([2, 3]); bx.strokeStyle = '#999'; bx.lineWidth = 1; bx.beginPath(); bx.moveTo(0, Y(D.thr)); bx.lineTo(g.width, Y(D.thr)); bx.stroke(); bx.setLineDash([]);
+    let lastX = -99, low = 0;
+    for (const e of D.events.filter((e) => e.side === side)) {
+      const x = X(e.frame - D.a), t = techName(e.technique), w = bx.measureText(t).width;
+      low = x - lastX < 80 ? 1 - low : 0; lastX = x;
+      bx.fillStyle = COL[side]; bx.beginPath(); bx.moveTo(x, y0 + 23); bx.lineTo(x - 4, y0 + 16); bx.lineTo(x + 4, y0 + 16); bx.fill();
+      bx.fillStyle = '#444'; const tx = x + 7 + w > g.width ? x - 7 - w : x + 7; bx.fillText(t, tx, y0 + (low ? 34 : 12));
     }
-    bx.fillStyle = '#767676'; bx.fillText(`${side}: left arm (dark), right arm (light), ticks = spotter punches`, 6, y0 + 22);
+    bx.fillStyle = '#767676'; bx.fillText(side, 4, y0 + H2 - 12);
   });
-  const draw = (i) => {
-    const f = i * step;
-    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.strokeStyle = '#1d1d1d'; ctx.lineWidth = 1;
-    for (let x = 0; x < c.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
-    for (let y = 0; y < c.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
-    const sc = c.height / R.h * 0.98;
-    // trails: the last 10 samples, fading
-    for (let j = 10; j >= 0; j--) {
-      const k = i - j; if (k < 0) continue;
-      ctx.globalAlpha = j ? 0.06 + 0.04 * (10 - j) / 10 : 1;
-      for (const side of SIDES) skeleton(ctx, P[side][k], null, COL[side], sc, (c.width - R.w * sc) / 2, 0, j ? 1.5 : 3);
-    }
-    ctx.globalAlpha = 1;
-    const hit = R.events.filter((e) => Math.abs(e.frame - f) <= 6);
-    ctx.font = '600 13px JetBrains Mono, monospace';
-    hit.forEach((e, j) => { ctx.fillStyle = COL[e.side]; ctx.fillText(`${e.side} ${e.technique} → ${e.target}${e.landed ? ' (landed)' : ''}`, 14, 24 + j * 18); });
-    ctx.fillStyle = '#888'; ctx.fillText(`t = ${(f / FPS).toFixed(1)} s   frame ${f}`, 14, c.height - 14);
-    gx.clearRect(0, 0, g.width, g.height); gx.drawImage(base, 0, 0);
-    gx.fillStyle = '#222'; gx.fillRect(X(i) - 0.5, 0, 1, g.height);
-    s.value = i; $('t2').textContent = `${(f / FPS).toFixed(1)} s / 180 s`;
-    const lines = [];
-    for (const side of SIDES) {
-      const k = P[side][i];
-      lines.push(`${side}_kp[${f}]  (17, 2)  # nose, eyes, ears, shoulders, elbows, wrists, hips, knees, ankles`);
-      if (!k) { lines.push('  none'); continue; }
-      const names = ['nose', 'l_eye', 'r_eye', 'l_ear', 'r_ear', 'l_sho', 'r_sho', 'l_elb', 'r_elb', 'l_wri', 'r_wri', 'l_hip', 'r_hip', 'l_kne', 'r_kne', 'l_ank', 'r_ank'];
-      let row = '';
-      for (let j = 0; j < 17; j++) { row += `${names[j].padEnd(6)}[${k[2 * j].toFixed(1).padStart(6)}, ${k[2 * j + 1].toFixed(1).padStart(6)}]  `; if (j % 3 === 2) { lines.push('  ' + row); row = ''; } }
-      if (row) lines.push('  ' + row);
-    }
-    $('kp2').textContent = lines.join('\n');
+  const draw = () => {
+    const f = frameOf(v, N);
+    gx.clearRect(0, 0, g.width, g.height); gx.drawImage(base, 0, 0); gx.fillStyle = '#222'; gx.fillRect(X(f) - 0.5, 0, 1, g.height);
+    $('t2').textContent = SIDES.map((s) => `${s} ${fmt(1 - D.p[s][f][0])}`).join('   ');
   };
-  let i = 380, playing = false, last = 0;
-  const tick = (t) => {
-    if (playing) { if (t - last > 100) { i = (i + 1) % n; draw(i); last = t; } requestAnimationFrame(tick); }
-  };
-  $('p2').onclick = () => { playing = !playing; $('p2').textContent = playing ? 'pause' : 'play'; if (playing) requestAnimationFrame(tick); };
-  s.oninput = () => { i = +s.value; draw(i); };
-  const seek = (ev) => { const r = g.getBoundingClientRect(); i = Math.round((ev.clientX - r.left) / r.width * (n - 1)); draw(i); };
+  onFrame(v, draw);
+  $('p2').onclick = () => { if (v.paused) { v.play(); $('p2').textContent = 'pause'; } else { v.pause(); $('p2').textContent = 'play'; } };
+  const go = (f) => { v.pause(); $('p2').textContent = 'play'; seekFrame(v, Math.max(0, Math.min(N - 1, f))); };
+  const seek = (ev) => { const r = g.getBoundingClientRect(); go(Math.round((ev.clientX - r.left) / r.width * (N - 1))); };
   g.addEventListener('mousedown', seek); g.addEventListener('mousemove', (ev) => { if (ev.buttons) seek(ev); });
-  draw(i);
+
+  // one punch taken apart: the frames, and how far the score falls when each moment is blanked
+  const c = $('b2'), cx = c.getContext('2d'), sig = (m) => 1 / (1 + Math.exp(-m));
+  const pick = (e, move) => {
+    [...$('pk2').children].forEach((b) => b.classList.toggle('on', b.dataset.f === String(e.frame)));
+    $('st2').src = `media/see/strip_${e.frame}.jpg`; $('oc2').src = `media/see/occ_${e.frame}.jpg`;
+    const p0 = sig(e.margin), drop = e.time.map((d) => p0 - sig(e.margin - d)), n = drop.length, bw = c.width / n, H = c.height - 20;
+    cx.clearRect(0, 0, c.width, c.height); cx.font = '10px JetBrains Mono, monospace';
+    drop.forEach((d, i) => { const h = Math.max(1, Math.max(0, d) * (H - 14)); cx.fillStyle = COL[e.side]; cx.globalAlpha = i === 20 ? 1 : 0.55; cx.fillRect(i * bw + 1, H - h, bw - 2, h); });
+    cx.globalAlpha = 1; cx.fillStyle = '#767676';
+    [-20, -10, 0, 10, 20].forEach((o) => { const t = o === 0 ? 'punch' : `${o > 0 ? '+' : ''}${o} fr`, w = cx.measureText(t).width, x = (o + 20.5) * bw; cx.fillText(t, Math.max(0, Math.min(c.width - w, x - w / 2)), c.height - 5); });
+    const own = sig(e.margin - e.no_own_tube), opp = sig(e.margin - e.no_opponent_tube), other = e.side === 'red' ? 'blue' : 'red';
+    $('ex2').textContent = [`${e.side} ${techName(e.technique)}, punch score ${fmt(p0)}`, `peak frame only, held still    ${fmt(sig(e.frozen))}`,
+      `${other} crop blanked`.padEnd(31) + fmt(opp), `${e.side} crop blanked`.padEnd(31) + fmt(own)].join('\n');
+    if (move) go(e.frame - D.a);
+  };
+  D.events.forEach((e) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = e.frame; b.textContent = `${e.side} ${techName(e.technique)}`; b.onclick = () => pick(e, true); $('pk2').appendChild(b); });
+  const first = D.events[D.events.length - 1]; pick(first, false);
+  const start = () => seekFrame(v, first.frame - D.a);
+  if (v.readyState >= 2) start(); else v.addEventListener('loadeddata', start, { once: true });
 }
 
 // ---------------------------------------------------------------- 3. spotter tubes + probabilities + tensor slice
