@@ -96,11 +96,11 @@
   <h3>2 &middot; What the detector reads</h3>
   <p>No joints, just frames. The live detector gets one crop per fighter, 30 times a second, and reads both crops together over 96-frame windows (3.2 s). This is the clip from the top of the page. Next to each crop is a heatmap of the pixels that pushed the punch score up (LayerCAM on the RegNet's 14 &times; 14 stage), and below it is the score for every frame.</p>
   <div class="panel">
-    <video id="v2" src="media/see/see.mp4" muted playsinline preload="auto" loop style="width:100%;display:block"></video>
+    <video id="v2" src="media/see/see2.mp4" muted playsinline preload="auto" loop style="width:100%;display:block"></video>
     <div class="cols4 cap"><span class="r">red crop</span><span>what drove it</span><span class="b">blue crop</span><span>what drove it</span></div>
     <canvas id="g2" width="854" height="230" style="width:100%;cursor:crosshair"></canvas>
     <div class="toolbar"><button id="p2">play</button><span id="t2" class="k mono"></span></div>
-    <p class="cap">Solid: P(left hand). Dashed: P(right hand). Shaded: the punch score. Dotted: the threshold. Triangles mark the punches it called. Click the chart to jump. This is a rerun on the 1080p copy: it finds the same nine punches as the overlay above, but calls one a right straight where the overlay says right hook.</p>
+    <p class="cap">The heatmap's brightness follows the punch score, so it goes dark when nobody is punching. Solid: P(left hand). Dashed: P(right hand). Shaded: the punch score. Dotted: the threshold. Triangles mark the punches it called. Click the chart to jump. This is a rerun on the 1080p copy: it finds the same nine punches as the overlay above, but calls one a right straight where the overlay says right hook.</p>
   </div>
   <p><strong>One punch, taken apart.</strong> Pick one. The strip is the frames around it, thrower on top and opponent below, each with its heatmap. The bars are a direct test: blank three frames, run the detector again, and see how far the score falls. The box shows two more: freeze the peak frame and the score drops to almost nothing on all nine, so the call comes from the motion, not from a still. Blank the thrower's crop and it collapses too.</p>
   <div class="panel">
