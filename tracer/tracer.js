@@ -63,7 +63,7 @@ function section1(W, N) {
       if (on('o_kp')) skeleton(ctx, W.kp[side][f], W.sc[side][f], COL[side]);
       if (on('o_box') && W.boxes[side][f]) {
         const b = W.boxes[side][f]; rect(ctx, b, COL[side], 2.5);
-        label(ctx, b[0], b[1], side === 'red' ? 'RED' : 'BLUE', COL[side]);
+        label(ctx, b[0], b[1], side === 'red' ? 'LOMACHENKO' : 'HANEY', COL[side]);
       }
     }
     const live = W.events.filter((e) => g >= e.frame_begin && g <= e.frame_end + 8);
@@ -149,7 +149,7 @@ async function section3(W, N) {
   const bx = base.getContext('2d'), H2 = g.height / 2, X = (i) => (i / (N - 1)) * g.width, thr = W.spot_meta.threshold;
   bx.font = '10px JetBrains Mono, monospace';
   SIDES.forEach((side, r) => {
-    const y0 = r * H2, Y = (p) => y0 + H2 - 8 - p * (H2 - 22);
+    const y0 = r * H2, Y = (p) => y0 + H2 - 8 - p * (H2 - 46);
     const p = W.spot[side].p;
     bx.fillStyle = side === 'red' ? 'rgba(208,49,45,.14)' : 'rgba(31,102,209,.14)';
     bx.beginPath(); bx.moveTo(0, Y(0));
@@ -159,10 +159,12 @@ async function section3(W, N) {
       p.forEach((q, i) => (i ? bx.lineTo(X(i), Y(q ? q[k] : 0)) : bx.moveTo(X(i), Y(q ? q[k] : 0)))); bx.stroke();
     });
     bx.setLineDash([2, 3]); bx.strokeStyle = '#999'; bx.lineWidth = 1; bx.beginPath(); bx.moveTo(0, Y(thr)); bx.lineTo(g.width, Y(thr)); bx.stroke(); bx.setLineDash([]);
+    let lastX = -99, low = 0;
     for (const e of W.events.filter((e) => e.side === side)) {
-      const x = X(e.frame - W.a); bx.fillStyle = COL[side];
-      bx.beginPath(); bx.moveTo(x, y0 + 6); bx.lineTo(x - 5, y0 + 15); bx.lineTo(x + 5, y0 + 15); bx.fill();
-      bx.fillStyle = '#444'; bx.fillText(e.technique, x + 6, y0 + 15);
+      const x = X(e.frame - W.a), name = techName(e.technique), w = bx.measureText(name).width; bx.fillStyle = COL[side];
+      low = x - lastX < 80 ? 1 - low : 0; lastX = x;
+      bx.beginPath(); bx.moveTo(x, y0 + 23); bx.lineTo(x - 4, y0 + 16); bx.lineTo(x + 4, y0 + 16); bx.fill();
+      bx.fillStyle = '#444'; bx.fillText(name, x + 7 + w > g.width ? x - 7 - w : x + 7, y0 + (low ? 34 : 12));
     }
     bx.fillStyle = '#767676'; bx.fillText(`${side}   thr ${thr}`, 4, y0 + H2 - 10);
   });
@@ -188,7 +190,7 @@ async function section3(W, N) {
   if (v.readyState >= 2) seekFrame(v, 6); else v.addEventListener('loadeddata', () => seekFrame(v, 6), { once: true });
 
   // tensor slice: 16 frames stacked like a tensor, per side
-  const [tr, tb] = await Promise.all([img('media/tensor_red.jpg'), img('media/tensor_blue.jpg')]);
+  const [tr, tb] = await Promise.all([img('media/tensor_red-hl.jpg'), img('media/tensor_blue-hl.jpg')]);
   const c = $('c3s'), ctx = c.getContext('2d'), s = $('s3s'), T = 16, S = 112;
   const drawStack = () => {
     const k = +s.value;
@@ -219,7 +221,7 @@ async function section3(W, N) {
 async function section4(R) {
   const box = $('tiles'), det = $('clipd');
   const clips = R.clips;
-  const ims = await Promise.all(clips.map((e) => img(`media/clips/${e.clip.replace('.npz', '.jpg')}`)));
+  const ims = await Promise.all(clips.map((e) => img(`media/clips-hl/${e.clip.replace('.npz', '.jpg')}`)));
   const cvs = [];
   clips.forEach((e, i) => {
     const d = document.createElement('div'); d.className = 'tile';
@@ -252,13 +254,13 @@ async function section4(R) {
       rc.drawImage(t2, ch * 134, 0); rc.font = '10px JetBrains Mono, monospace'; rc.fillStyle = '#444'; rc.fillText(`x[9, :, :, ${ch}]  ${nm}`, ch * 134, 139);
     });
   }
-  const first = clips.findIndex((e) => e.frame === 1146);
+  const first = clips.findIndex((e) => e.frame === 3253);
   box.children[Math.max(0, first)].click();
 }
 
 // ---------------------------------------------------------------- 5. re-id
 async function section5(R) {
-  const E = R.reid, [crops, patches] = await Promise.all([img('media/reid_crops.jpg'), img('media/reid_patches.png')]);
+  const E = R.reid, [crops, patches] = await Promise.all([img('media/reid_crops-hl.jpg'), img('media/reid_patches-hl.png')]);
   const cw = E.cw, ch = E.ch;
   // gallery: 7 per side evenly spaced, pixels or patch tokens
   const g = $('c5g'), gx = g.getContext('2d');
@@ -345,8 +347,8 @@ function section6(R) {
   });
   for (let s = 0; s <= 180; s += 30) { ctx.fillStyle = '#999'; ctx.fillText(`${s}s`, X(s * FPS) - 8, c.height - 2); }
   const C = R.feed.corners;
-  const rows = [['thrown', 'thrown'], ['landed', 'landed'], ['partial', 'partial'], ['head', 'head'], ['body', 'body'], ['power', 'power punches'], ['power_landed_model', 'power landed']];
-  $('stats6').innerHTML = `<table><tr><th></th><th class="num r">red</th><th class="num b">blue</th></tr>${rows.map(([k, nm]) => `<tr><td>${nm}</td><td class="num mono">${C.red[k]}</td><td class="num mono">${C.blue[k]}</td></tr>`).join('')}<tr><td>P(red wins round), at the bell</td><td class="num mono" colspan="2">${R.feed.p_red}</td></tr></table>`;
+  const rows = [['thrown', 'thrown'], ['landed', 'landed'], ['head', 'to the head'], ['body', 'to the body'], ['power', 'power punches']];
+  $('stats6').innerHTML = `<table><tr><th></th><th class="num r">Lomachenko (red)</th><th class="num b">Haney (blue)</th></tr>${rows.map(([k, nm]) => `<tr><td>${nm}</td><td class="num mono">${C.red[k]}</td><td class="num mono">${C.blue[k]}</td></tr>`).join('')}</table>`;
   const b = $('c6b'), bx = b.getContext('2d'), stages = Object.keys(R.stats[0].stages_s);
   const pal = ['#222', '#555', '#888', RED, '#bbb', '#ddd', BLUE, '#6a9'];
   const maxS = 20, bw = (b.width - 160) / R.stats.length;

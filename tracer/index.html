@@ -32,10 +32,10 @@
   </figure>
 
   <div class="cols2">
-    <img src="media/tech_01359.jpg" alt="tech view of the overlay: skeletons, track ids, per-frame spotter scores">
-    <img src="media/coach_01359.jpg" alt="coach view of the overlay: stance, distance, combo counts">
+    <img src="media/tech-hl.jpg" alt="tech view of the overlay: track sizes, each call in full, frame readout">
+    <img src="media/coach-hl.jpg" alt="coach view of the overlay: quality, power and target per punch">
   </div>
-  <p class="cap">Two other views of the same system, on round 10: tech (tracks, pose, spotter scores) and coach (stance, range, combos).</p>
+  <p class="cap">Two other views of the same moment, Haney's heavy right straight: tech (track sizes, each call in full, a frame readout) and coach (quality, power and target per punch).</p>
 
   <h3>Results (held-out)</h3>
   <table>
@@ -58,7 +58,7 @@
   <p>Training ran as 100+ Slurm jobs on the UTRGV GPU cluster plus a home RTX box. Changes were gated by paired-bootstrap tests on fixed held-out fights, and a GPU regression check runs on every merge.</p>
 
   <h3>The data, rendered</h3>
-  <p>Everything below is real output from one round, Canelo&ndash;GGG II R10, run on an earlier version of the models, pulled from the pipeline's run directory and rendered in your browser. Section 2 is the exception: that is the live detector on the Haney&ndash;Lomachenko clip. Each block is one tensor the system actually passes around.</p>
+  <p>Everything below is real output from one round, Haney&ndash;Lomachenko R10, run on the live models, pulled from the pipeline's run directory and rendered in your browser. Each block is one tensor the system actually passes around.</p>
   <table id="inventory">
     <tr><th>tensor</th><th class="mono">shape</th><th>what</th></tr>
     <tr><td>frames</td><td class="mono">(5400, 480, 854, 3) u8</td><td>the broadcast, 30 fps, 180 s</td></tr>
@@ -66,20 +66,20 @@
     <tr><td>pose</td><td class="mono">(5400, 2, 17, 2) + (5400, 2, 17)</td><td>COCO-17 joints per fighter and their scores; aims the contact crop, no model reads it</td></tr>
     <tr><td>spotter tubes</td><td class="mono">(2, T, 224, 224, 3) u8</td><td>a square window per fighter, widened toward the opponent</td></tr>
     <tr><td>spotter output</td><td class="mono">(T, 2, 3) + (T, 2, 4)</td><td>per frame: background / left / right, and straight / hook / uppercut / overhand</td></tr>
-    <tr><td>contact clips</td><td class="mono">(133, 18, 128, 128, 3) u8</td><td>one per punch, around the glove, for the landing model (three per punch now)</td></tr>
+    <tr><td>contact clips</td><td class="mono">(66, 18, 128, 128, 3) u8</td><td>one per punch, around the glove, for the landing model (three per punch now)</td></tr>
     <tr><td>re-ID input</td><td class="mono">(N, 3, 224, 112) f32</td><td>a fighter crop, 16 &times; 8 patches of 14 px</td></tr>
     <tr><td>re-ID output</td><td class="mono">(N, 512) f32, &#8214;v&#8214;=1</td><td>DINOv2-S [CLS, mean patch] &rarr; linear + BN neck</td></tr>
-    <tr><td>events</td><td class="mono">133 &times; dict</td><td>frame, side, technique, target, p_landed, p_body, power&hellip;</td></tr>
+    <tr><td>events</td><td class="mono">66 &times; dict</td><td>frame, side, technique, target, p_landed, p_body, power&hellip;</td></tr>
   </table>
 
   <!-- 1. frames + tracks + pose -->
   <h3>1 &middot; Image sequence and tracks</h3>
-  <p>The raw frames (12 s, 360 frames) with the pipeline's per-frame state drawn on top: locked red and blue boxes, and each punch as the spotter fires it. Head and torso boxes and the pose skeleton can be switched on; no model reads them. Step through frame by frame.</p>
+  <p>The raw frames (13.7 s, 412 frames) with the pipeline's per-frame state drawn on top: locked red and blue boxes, and each punch as the spotter fires it. Head and torso boxes and the pose skeleton can be switched on; no model reads them. Step through frame by frame.</p>
   <div class="panel">
-    <div class="stack dark"><video id="v1" src="media/window.mp4" muted playsinline preload="auto"></video><canvas id="c1" class="over" width="854" height="480"></canvas></div>
+    <div class="stack dark"><video id="v1" src="media/window-hl.mp4" muted playsinline preload="auto"></video><canvas id="c1" class="over" width="854" height="480"></canvas></div>
     <div class="toolbar">
       <button id="p1">play</button><button id="b1">&lsaquo; frame</button><button id="f1">frame &rsaquo;</button>
-      <input id="s1" type="range" min="0" max="359" value="0">
+      <input id="s1" type="range" min="0" max="411" value="0">
       <span id="t1" class="k">f 1140</span>
     </div>
     <div class="toolbar">
@@ -89,8 +89,8 @@
       <label><input type="checkbox" id="o_ev" checked> punches</label>
       <span id="e1"></span>
     </div>
-    <img id="strip" src="media/filmstrip.jpg" alt="12 evenly spaced frames of the window" style="cursor:pointer">
-    <p class="cap">Filmstrip: 12 evenly spaced frames from the 360. Click one to seek.</p>
+    <img id="strip" src="media/filmstrip-hl.jpg" alt="12 evenly spaced frames of the window" style="cursor:pointer">
+    <p class="cap">Filmstrip: 12 evenly spaced frames from the 412. Click one to seek.</p>
   </div>
 
   <h3>2 &middot; What the detector reads</h3>
@@ -115,39 +115,39 @@
   </div>
 
   <h3>3 &middot; Punch spotter: the tube tensors</h3>
-  <p>The spotter's input. Each fighter gets a 224&times;224 window that follows them, kept square and widened toward the opponent, smoothed within a camera shot. Both tubes go through RegNetY-002 &rarr; TSM &rarr; BiGRU as a pair, over 96-frame windows. Output per frame: P(background / left / right) and P(straight / hook / uppercut / overhand). I re-ran the deployed model on this window for the page, and it fires on all 11 punches the shipped pipeline called.</p>
+  <p>The spotter's input. Each fighter gets a 224&times;224 window that follows them, kept square and widened toward the opponent, smoothed within a camera shot. Both tubes go through RegNetY-002 &rarr; TSM &rarr; BiGRU as a pair, over 96-frame windows. Output per frame: P(background / left / right) and P(straight / hook / uppercut / overhand). Same clip, with every number the model puts out for the current frame.</p>
   <div class="panel">
     <div class="cols2" style="align-items:start">
       <div>
-        <video id="v3" src="media/tubes.mp4" muted playsinline preload="auto" loop style="width:100%;image-rendering:auto"></video>
+        <video id="v3" src="media/tubes-hl.mp4" muted playsinline preload="auto" loop style="width:100%;image-rendering:auto"></video>
         <div class="toolbar"><button id="p3">play</button><span class="r">red tube</span> | <span class="b">blue tube</span><span id="t3" class="k"></span></div>
       </div>
       <pre id="ty3" class="mono" style="font-size:11px;line-height:1.5;margin:0;background:#f8f8f8;padding:.7em"></pre>
     </div>
     <canvas id="g3" width="854" height="230" style="width:100%;cursor:crosshair"></canvas>
-    <p class="cap">Solid: P(left hand). Dashed: P(right hand). Shaded: 1 &minus; P(background), the punch score; peaks over the 0.4 threshold (NMS 4) become events. Triangles mark the shipped events.</p>
+    <p class="cap">Solid: P(left hand). Dashed: P(right hand). Shaded: 1 &minus; P(background), the punch score; peaks over the 0.525 threshold (0.425 in clinches) become events. Triangles mark the shipped events.</p>
   </div>
-  <p>One slice of the tensor: 16 consecutive frames around Golovkin's (red) landed left hook at frame 1146, from both fighters' tubes. The model sees 96 at a time.</p>
+  <p>One slice of the tensor: 16 consecutive frames around Haney's (blue) landed right straight at frame 3253, from both fighters' tubes. The model sees 96 at a time.</p>
   <div class="panel">
     <canvas id="c3s" width="854" height="320" style="width:100%"></canvas>
     <div class="toolbar"><span>slice t</span><input id="s3s" type="range" min="0" max="15" value="6"><span id="t3s" class="k"></span></div>
   </div>
 
   <h3>4 &middot; Contact clips: the landing model's input</h3>
-  <p>For every punch, an 18&times;128&times;128&times;3 clip centred on the thrower's glove goes to MViTv2-S (landed, quality, power) and a VideoMAE ViT-S (head or body). These are 22 of the round's 133, including all 11 from the window above. Click one to unpack it.</p>
+  <p>For every punch, an 18&times;128&times;128&times;3 clip centred on the thrower's glove goes to MViTv2-S (landed, quality, power) and a VideoMAE ViT-S (head or body). These are 22 of the round's 66: all 9 from the window above, and every punch it called landed. Click one to unpack it.</p>
   <div class="panel">
     <div id="tiles" class="tile-grid"></div>
     <div id="clipd" style="margin-top:1.2em"></div>
   </div>
 
   <h3>5 &middot; DINOv2 re-ID: who is who</h3>
-  <p>Tracking through clinches is the hard part, because two fighters overlap and the boxes merge. The tracker's appearance model is DINOv2 ViT-S/14 at 224&times;112, its [CLS] and mean patch token concatenated, then a linear + BN neck to a 512-d unit vector. I fine-tuned it on boxer crops with clinch hard negatives, which cut identity swaps from 6.2 to 1.2 per round. Below: 258 crops from this round, every 40th frame.</p>
+  <p>Tracking through clinches is the hard part, because two fighters overlap and the boxes merge. The tracker's appearance model is DINOv2 ViT-S/14 at 224&times;112, its [CLS] and mean patch token concatenated, then a linear + BN neck to a 512-d unit vector. I fine-tuned it on boxer crops with clinch hard negatives, which cut identity swaps from 6.2 to 1.2 per round. Below: 262 crops from this round, every 40th frame.</p>
   <div class="panel">
     <div class="toolbar"><label><input type="radio" name="rv" value="px" checked> pixels</label><label><input type="radio" name="rv" value="pt"> patch tokens &rarr; PCA &rarr; RGB</label><span>(16 &times; 8 tokens of 384-d, first 3 principal components)</span></div>
     <canvas id="c5g" width="854" height="236" style="width:100%"></canvas>
     <div class="cols2" style="margin-top:12px">
       <div><canvas id="c5s" width="420" height="420" style="width:100%;cursor:crosshair;border:1px solid #eee"></canvas><p class="cap">The 512-d embeddings, PCA to 2D. Hover a point to see the crop and its vector.</p></div>
-      <div><canvas id="c5m" width="420" height="420" style="width:100%;image-rendering:pixelated;border:1px solid #eee"></canvas><p class="cap">Cosine similarity, 258 &times; 258, red crops first and then blue. Darker means more similar.</p></div>
+      <div><canvas id="c5m" width="420" height="420" style="width:100%;image-rendering:pixelated;border:1px solid #eee"></canvas><p class="cap">Cosine similarity, 262 &times; 262, red crops first and then blue. Darker means more similar.</p></div>
     </div>
     <div id="h5" class="toolbar" style="min-height:120px;align-items:flex-start"></div>
     <p id="reidnote" class="note"></p>
@@ -156,10 +156,10 @@
   <h3>6 &middot; The round</h3>
   <div class="panel">
     <canvas id="c6" width="854" height="150" style="width:100%"></canvas>
-    <p class="cap">All 133 punches over 180 s. Filled means the model called it landed; the height of each mark is P(landed).</p>
+    <p class="cap">All 66 punches over 180 s. Filled means the model called it landed; the height of each mark is P(landed).</p>
     <div id="stats6"></div>
     <canvas id="c6b" width="854" height="200" style="width:100%"></canvas>
-    <p class="cap">Live-mode compute per 20 s chunk by stage, on one RTX 3080 Ti. Every chunk finishes under 20 s (real-time factor 0.59), so it keeps up with a live feed.</p>
+    <p class="cap">Live-mode compute per 20 s chunk by stage, on one RTX 3080 Ti. Every chunk finishes under 20 s (real-time factor 0.82, with the landing model reading 1080p), so it keeps up with a live feed.</p>
   </div>
 
   <h3>Also</h3>
